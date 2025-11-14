@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>⚽🏀 Ecommerce Balls | Australia López</title>
+
+  <style>
+    /* ========== PALETA DE VERDES DEPORTIVOS ========== */
+    :root{
+      --green1:#2ECC71;
+      --green2:#1E8449;
+      --green3:#58D68D;
+      --dark:#0B0B0B;
+      --light:#ffffff;
+      --panel:#e9f8ef;
+      --card:#f6fff7;
+      --border:rgba(30,132,73,0.15);
+    }
+
+    body{
+      margin:0;
+      padding:20px;
+      font-family:system-ui,Arial;
+      background:linear-gradient(180deg,#f3fbf5,#e9f7ef);
+    }
+
+    header{
+      background:linear-gradient(90deg,var(--green1),var(--green3));
+      padding:18px;
+      border-radius:12px;
+      color:var(--light);
+      margin-bottom:20px;
+    }
+
+    header h1{ margin:0; }
+    header p{ margin:4px 0 0; }
+
+    /* Contenedor general */
+    .wrap{
+      display:grid;
+      gap:22px;
+      grid-template-columns:1fr 340px;
+    }
+
+    /* Filtros */
+    #categoria, #buscar{
+      padding:8px;
+      border-radius:8px;
+      border:1px solid var(--border);
+      background:var(--card);
+      margin-right:10px;
+    }
+
+    /* Productos */
+    #productos{
+      display:grid;
+      grid-template-columns:repeat(auto-fill,minmax(220px,1fr));
+      gap:16px;
+    }
+
+    .producto{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:12px;
+      box-shadow:0 4px 10px rgba(0,0,0,0.06);
+    }
+
+    .producto img{
+      width:100%;
+      height:160px;
+      object-fit:cover;
+      border-radius:10px;
+      background:#cfeada;
+    }
+
+    .btn{
+      padding:10px;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+    }
+    .btn-add{
+      background:var(--green2);
+      color:#fff;
+      width:100%;
+      margin-top:10px;
+    }
+
+    /* Carrito */
+    .carrito{
+      background:var(--card);
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:16px;
+      height:fit-content;
+    }
+
+    #lista-carrito{
+      list-style:none;
+      padding:0;
+      margin:0;
+      max-height:340px;
+      overflow:auto;
+    }
+
+    #lista-carrito li{
+      display:flex;
+      justify-content:space-between;
+      background:#ffffff;
+      border:1px solid var(--border);
+      padding:8px;
+      border-radius:8px;
+      margin-bottom:8px;
+    }
+
+    .qty button{
+      padding:4px 8px;
+      border-radius:6px;
+      background:transparent;
+      border:1px solid var(--border);
+      cursor:pointer;
+    }
+
+    .remove{
+      background:#c0392b;
+      border:none;
+      padding:6px;
+      border-radius:6px;
+      color:white;
+      cursor:pointer;
+    }
+
+    .vaciar{
+      background:#dc3545;
+      color:white;
+      border:none;
+      padding:10px;
+      width:100%;
+      border-radius:8px;
+      cursor:pointer;
+      margin-top:10px;
+    }
+
+    .finalizar{
+      background:#0d6efd;
+      color:white;
+      border:none;
+      padding:10px;
+      width:100%;
+      border-radius:8px;
+      cursor:pointer;
+      margin-top:10px;
+    }
+
+    .totales p{ margin:6px 0; }
+    .total strong{ font-size:18px; }
+
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>⚽🏀 Ecommerce Balls — Australia López 🏐</h1>
+  <p>Tienda especializada en balones de alto rendimiento</p>
+</header>
+
+<div class="wrap">
+
+  <!-- PRODUCTOS -->
+  <main>
+    <select id="categoria">
+      <option value="todos">Todos</option>
+      <option value="Volleyball">Volleyball</option>
+      <option value="Football">Football</option>
+      <option value="Basketball">Basketball</option>
+      <option value="American football">American football</option>
+      <option value="Water Polo">Water Polo</option>
+    </select>
+
+    <input id="buscar" type="search" placeholder="Buscar producto...">
+
+    <section id="productos"></section>
+  </main>
+
+  <!-- CARRITO -->
+  <aside class="carrito">
+    <h2>🧾 Carrito (<span id="cantidad-carrito">0</span>)</h2>
+
+    <ul id="lista-carrito"></ul>
+
+    <div class="totales">
+      <p>Subtotal: <strong id="subtotal-text">$0.00</strong></p>
+      <p>Descuento: <strong id="descuento-text">$0.00</strong></p>
+      <p>Impuestos: <strong id="impuestos-text">$0.00</strong></p>
+      <p class="total">Total: <strong id="total-text">$0.00</strong></p>
+    </div>
+
+    <button id="btn-vaciar" class="vaciar">🧼 Vaciar carrito</button>
+    <button id="btn-finalizar" class="finalizar">✅ Finalizar compra</button>
+
+    <div id="paypal-button-container" style="display:none;margin-top:10px;"></div>
+  </aside>
+
+</div>
+
+<!-- PayPal SANDBOX -->
+<script src="https://www.paypal.com/sdk/js?client-id=sb&currency=USD"></script>
+
+<script>
+/* =========================
+   CONFIG
+========================= */
+const MONEDA='USD';
+const LOCALE='en-US';
+const TAX_RATE=0;
+const DESCUENTO=0;
+
+/* =========================
+   TUS PRODUCTOS (CON IMÁGENES ORIGINALES)
+========================= */
+const productos = [
+  { id:1, nombre:"Volleyball", precio:60, categoria:"Volleyball", img:"https://effortcolombia.com/wp-content/uploads/2022/04/H3X5001.png" },
+  { id:2, nombre:"Football", precio:70, categoria:"Football", img:"https://png.pngtree.com/png-clipart/20240709/original/pngtree-a-soccer-ball-with-black-and-white-on-it-png-image_15516917.png" },
+  { id:3, nombre:"Basketball", precio:50, categoria:"Basketball", img:"https://www.shutterstock.com/image-photo/basketball-ball-on-fire-black-600nw-1407000602.jpg" },
+  { id:4, nombre:"American football", precio:80, categoria:"American football", img:"https://www.shutterstock.com/image-vector/oval-leather-american-football-ball-600nw-2449642531.jpg" },
+  { id:5, nombre:"Water Polo", precio:45, categoria:"Water Polo", img:"https://www.shutterstock.com/image-photo/yellow-water-polo-ball-on-260nw-2307668291.jpg" }
+];
+
+/* =========================
+   ESTADO
+========================= */
+let carrito = new Map();
+const el = {
+  productos: document.getElementById("productos"),
+  lista: document.getElementById("lista-carrito"),
+  subtotal: document.getElementById("subtotal-text"),
+  impuestos: document.getElementById("impuestos-text"),
+  descuento: document.getElementById("descuento-text"),
+  total: document.getElementById("total-text"),
+  cantidad: document.getElementById("cantidad-carrito"),
+  categoria: document.getElementById("categoria"),
+  buscar: document.getElementById("buscar"),
+  vaciar: document.getElementById("btn-vaciar"),
+  finalizar: document.getElementById("btn-finalizar"),
+  paypal: document.getElementById("paypal-button-container")
+};
+
+const money = new Intl.NumberFormat(LOCALE,{style:"currency",currency:MONEDA});
+
+/* =========================
+   RENDER PRODUCTOS
+========================= */
+function renderProductos(lista){
+  el.productos.innerHTML="";
+  lista.forEach(p=>{
+    const card=document.createElement("article");
+    card.className="producto";
+    card.innerHTML=`
+      <img src="${p.img}">
+      <h3>${p.nombre}</h3>
+      <p>${money.format(p.precio)}</p>
+      <button class="btn btn-add" data-add="${p.id}">Agregar</button>
+    `;
+    el.productos.appendChild(card);
+  });
+}
+
+/* =========================
+    FILTRO + BÚSQUEDA
+========================= */
+function filtrar(){
+  const cat=el.categoria.value;
+  const b=el.buscar.value.toLowerCase();
+
+  let data=productos.filter(p =>
+    (cat==="todos" || p.categoria===cat) &&
+    (p.nombre.toLowerCase().includes(b))
+  );
+
+  renderProductos(data);
+}
+
+/* =========================
+    CARRITO
+========================= */
+function totales(){
+  let subtotal=0;
+  let cantidad=0;
+
+  carrito.forEach(it=>{
+    subtotal+=it.precio*it.cantidad;
+    cantidad+=it.cantidad;
+  });
+
+  const descuento=Math.min(DESCUENTO,subtotal);
+  const impuestos=subtotal*TAX_RATE;
+  const total=subtotal-descuento+impuestos;
+
+  return {subtotal,descuento,impuestos,total,cantidad};
+}
+
+function pintarCarrito(){
+  el.lista.innerHTML="";
+
+  carrito.forEach(it=>{
+    const li=document.createElement("li");
+    li.innerHTML=`
+      <span>${it.nombre} — ${money.format(it.precio)} x ${it.cantidad}</span>
+      <div class="qty">
+        <button data-dec="${it.id}">-</button>
+        <button data-inc="${it.id}">+</button>
+        <button class="remove" data-del="${it.id}">✖</button>
+      </div>
+    `;
+    el.lista.appendChild(li);
+  });
+
+  const t=totales();
+  el.subtotal.textContent=money.format(t.subtotal);
+  el.descuento.textContent=money.format(t.descuento);
+  el.impuestos.textContent=money.format(t.impuestos);
+  el.total.textContent=money.format(t.total);
+  el.cantidad.textContent=t.cantidad;
+
+  el.paypal.style.display = t.total>0 ? "block" : "none";
+  if(t.total>0) renderPayPal(t.total);
+}
+
+function add(id){
+  const p=productos.find(x=>x.id==id);
+  if(!p)return;
+
+  const it=carrito.get(id);
+  if(it) it.cantidad++;
+  else carrito.set(id,{...p,cantidad:1});
+
+  pintarCarrito();
+}
+
+function dec(id){
+  const it=carrito.get(id);
+  if(!it)return;
+
+  it.cantidad--;
+  if(it.cantidad<=0) carrito.delete(id);
+
+  pintarCarrito();
+}
+
+function delItem(id){
+  carrito.delete(id);
+  pintarCarrito();
+}
+
+/* =========================
+   PAGO - PAYPAL
+========================= */
+let paypalRendered=null;
+
+function renderPayPal(total){
+  if(paypalRendered===total)return;
+  paypalRendered=total;
+  el.paypal.innerHTML="";
+
+  paypal.Buttons({
+    createOrder:(data,actions)=>actions.order.create({
+      purchase_units:[{ amount:{ value: total.toFixed(2) }}]
+    }),
+    onApprove:(data,actions)=>actions.order.capture().then(()=>{
+      alert("¡Pago aprobado! (Sandbox)");
+      carrito.clear(); pintarCarrito();
+    })
+  }).render("#paypal-button-container");
+}
+
+/* =========================
+   EVENTOS
+========================= */
+document.addEventListener("click",e=>{
+  if(e.target.dataset.add) add(+e.target.dataset.add);
+  if(e.target.dataset.inc) add(+e.target.dataset.inc);
+  if(e.target.dataset.dec) dec(+e.target.dataset.dec);
+  if(e.target.dataset.del) delItem(+e.target.dataset.del);
+});
+
+el.categoria.addEventListener("change",filtrar);
+el.buscar.addEventListener("input",filtrar);
+el.vaciar.addEventListener("click",()=>{ carrito.clear(); pintarCarrito(); });
+el.finalizar.addEventListener("click",()=>alert("Compra simulada"));
+
+
+/* =========================
+   INIT
+========================= */
+renderProductos(productos);
+pintarCarrito();
+</script>
+
+</body>
+</html>
